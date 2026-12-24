@@ -1,0 +1,9 @@
+# Copy to terraform.tfvars and fill in. That file is not committed to git.
+
+aws_profile        = "default"
+alert_email        = "you@example.com"
+email_from_address = "you@example.com"
+
+# Needed before donations can open.
+nonprofit_legal_name = ""
+nonprofit_ein        = ""
