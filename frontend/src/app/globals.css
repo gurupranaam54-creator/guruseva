@@ -1,0 +1,123 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-body), sans-serif;
+  --font-heading: var(--font-display), var(--font-devanagari), Georgia, serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Sangat palette, named for how each colour is used. */
+  --color-deep: var(--deep);
+  --color-gold: var(--gold);
+  --color-gold-ink: var(--gold-ink);
+  --color-cream: var(--accent);
+  --color-lavender: var(--secondary);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --deep: #493552;
+  --gold: #e7bd73;
+  --gold-ink: #85592a;
+
+  --background: #fffdf7;
+  --foreground: #3c3344;
+  --card: #fffefb;
+  --card-foreground: #3c3344;
+  --popover: #fffefb;
+  --popover-foreground: #3c3344;
+  --primary: #655173;
+  --primary-foreground: #ffffff;
+  --secondary: #f1eaf2;
+  --secondary-foreground: #493552;
+  --muted: #f6f1f7;
+  --muted-foreground: #655d6b;
+  --accent: #fbf3e5;
+  --accent-foreground: #493552;
+  --destructive: #a33a3a;
+  --border: #e6dce3;
+  --input: #cdbfd2;
+  --ring: #b38640;
+  --radius: 0.625rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply scroll-smooth font-sans;
+    scroll-padding-top: 6rem;
+  }
+  body {
+    @apply bg-background text-foreground text-[1.0625rem] leading-relaxed;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading text-deep leading-[1.12] font-medium text-balance;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+@utility shell {
+  width: min(1170px, calc(100% - 2.5rem));
+  margin-inline: auto;
+}
+
+@utility eyebrow {
+  @apply text-gold-ink block text-xs font-bold tracking-[0.2em] uppercase;
+}
+
+/* Guruji's signature and blessings, very faintly behind the content. */
+@utility patterned {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: url("/images/pattern.svg") repeat;
+    background-size: 540px 360px;
+    opacity: 0.06;
+  }
+}
+
+/* Removes the photo's own sky so the Shivling sits in the clouds. */
+@utility shivling-mask {
+  mask: url("/images/shivling-mask.svg") center / 100% 100% no-repeat;
+}
