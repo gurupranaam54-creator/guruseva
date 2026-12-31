@@ -46,3 +46,13 @@ export function fromPacificInput(local: string): string {
   }
   return new Date(instant).toISOString();
 }
+
+/** The Portland day an instant falls on, such as "2027-01-04". */
+export const pacificDay = (iso: string) => toPacificInput(iso).slice(0, 10);
+
+/** "Today", "Tomorrow" or "In 5 days", counted in Portland days. */
+export function daysAway(iso: string, now = new Date().toISOString()): string {
+  const days = Math.round((Date.parse(pacificDay(iso)) - Date.parse(pacificDay(now))) / 86_400_000);
+  if (days <= 0) return "Today";
+  return days === 1 ? "Tomorrow" : `In ${days} days`;
+}

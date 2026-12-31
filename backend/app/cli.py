@@ -19,11 +19,13 @@ from app.models import (
     Reading,
     ReviewStatus,
     Role,
+    Song,
+    SongProvider,
     User,
 )
 from app.routers.events import PACIFIC, weeks_later
 from app.schemas import Password
-from app.seed_data import READINGS, SATSANG_DESCRIPTION
+from app.seed_data import READINGS, SATSANG_DESCRIPTION, SONGS
 
 
 def make_admin(db: Session, email: str, name: str) -> None:
@@ -48,10 +50,25 @@ def make_admin(db: Session, email: str, name: str) -> None:
 
 
 def seed(db: Session, weeks: int, meeting_url: str | None) -> None:
-    """Add the readings and upcoming Monday satsangs. Safe to run again."""
+    """Add the readings, sample songs and upcoming Monday satsangs. Safe to run again."""
     known = set(db.scalars(select(Reading.title)))
     readings = [Reading(**item) for item in READINGS if item["title"] not in known]
     db.add_all(readings)
+
+    # Only for an empty library, so songs an admin has removed do not come back.
+    songs = []
+    if db.scalar(select(Song.id).limit(1)) is None:
+        songs = [
+            Song(
+                title=title,
+                artist=artist,
+                category=category,
+                provider=SongProvider.YOUTUBE,
+                external_id=video_id,
+            )
+            for video_id, title, artist, category in SONGS
+        ]
+        db.add_all(songs)
 
     today = datetime.now(PACIFIC).date()
     monday = today + timedelta(days=(7 - today.weekday()) % 7 or 7)
@@ -78,7 +95,7 @@ def seed(db: Session, weeks: int, meeting_url: str | None) -> None:
         )
         added += 1
     db.commit()
-    print(f"Added {len(readings)} readings and {added} satsangs.")
+    print(f"Added {len(readings)} readings, {len(songs)} songs and {added} satsangs.")
 
 
 def main() -> None:

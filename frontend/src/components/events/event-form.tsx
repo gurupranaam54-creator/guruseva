@@ -3,16 +3,17 @@
 import { PlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
-import { ChoiceField, LongTextField, readForm, SubmitButton, TextField } from "@/components/form";
-import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+  ChoiceField,
+  DateTimeField,
+  FormDialog,
+  LongTextField,
+  readForm,
+  SubmitButton,
+  TextField,
+} from "@/components/form";
+import { Button } from "@/components/ui/button";
+import { FieldLegend, FieldSet } from "@/components/ui/field";
 import { api, useAction, useMe } from "@/lib/api";
 import { fromPacificInput, toPacificInput } from "@/lib/format";
 import type { SangatEvent } from "@/lib/types";
@@ -29,8 +30,8 @@ function SevaDrafts({ needs, onChange }: { needs: NeedDraft[]; onChange: (n: Nee
   const update = (key: number, change: Partial<NeedDraft>) =>
     onChange(needs.map((need) => (need.key === key ? { ...need, ...change } : need)));
   return (
-    <fieldset className="grid gap-3">
-      <legend className="mb-2 font-medium">Seva needed (optional)</legend>
+    <FieldSet className="gap-3">
+      <FieldLegend variant="label">Seva needed (optional)</FieldLegend>
       {needs.map((need) => (
         <div key={need.key} className="grid grid-cols-[1fr_6rem_auto] items-end gap-2">
           <TextField
@@ -54,6 +55,7 @@ function SevaDrafts({ needs, onChange }: { needs: NeedDraft[]; onChange: (n: Nee
           <Button
             type="button"
             variant="ghost"
+            size="icon"
             aria-label={`Remove ${need.title || "seva"}`}
             onClick={() => onChange(needs.filter((n) => n.key !== need.key))}
           >
@@ -75,13 +77,15 @@ function SevaDrafts({ needs, onChange }: { needs: NeedDraft[]; onChange: (n: Nee
       >
         <PlusIcon /> Add seva
       </Button>
-    </fieldset>
+    </FieldSet>
   );
 }
 
 function EventForm({ event, onDone }: { event?: SangatEvent; onDone: () => void }) {
   const { isAdmin } = useMe();
   const [format, setFormat] = useState(event?.format ?? "in_person");
+  const [starts, setStarts] = useState(event ? toPacificInput(event.starts_at) : "");
+  const [ends, setEnds] = useState(event ? toPacificInput(event.ends_at) : "");
   const [needs, setNeeds] = useState<NeedDraft[]>([]);
 
   const save = useAction(
@@ -134,22 +138,21 @@ function EventForm({ event, onDone }: { event?: SangatEvent; onDone: () => void 
           label="How people join"
           options={FORMATS}
           value={format}
-          onChange={(e) => setFormat(e.target.value as SangatEvent["format"])}
+          onChange={(value) => setFormat(value as SangatEvent["format"])}
         />
-        <TextField
+        <DateTimeField
           label="Starts (Pacific Time)"
           name="starts_at"
-          type="datetime-local"
-          required
-          defaultValue={event && toPacificInput(event.starts_at)}
+          value={starts}
+          onChange={(value) => {
+            setStarts(value);
+            // Nearly every gathering ends on the day it began.
+            const [oldDay] = starts.split("T");
+            const [endDay, endTime = ""] = ends.split("T");
+            if (endDay === oldDay) setEnds(`${value.split("T")[0]}T${endTime}`);
+          }}
         />
-        <TextField
-          label="Ends (Pacific Time)"
-          name="ends_at"
-          type="datetime-local"
-          required
-          defaultValue={event && toPacificInput(event.ends_at)}
-        />
+        <DateTimeField label="Ends (Pacific Time)" name="ends_at" value={ends} onChange={setEnds} />
       </div>
       <LongTextField
         label="Description"
@@ -221,39 +224,30 @@ function EventForm({ event, onDone }: { event?: SangatEvent; onDone: () => void 
   );
 }
 
-function EventDialog({
-  event,
-  trigger,
-  label,
-}: {
-  event?: SangatEvent;
-  trigger: React.ReactElement;
-  label: string;
-}) {
-  const [open, setOpen] = useState(false);
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={trigger}>{label}</DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>{event ? "Edit gathering" : "Host a gathering"}</DialogTitle>
-          <DialogDescription className="text-base">
-            All times are Portland time.
-          </DialogDescription>
-        </DialogHeader>
-        <EventForm event={event} onDone={() => setOpen(false)} />
-      </DialogContent>
-    </Dialog>
-  );
-}
+const TIMES = "All times are Portland time.";
 
 export function EditEventButton({ event }: { event: SangatEvent }) {
   return (
-    <EventDialog event={event} trigger={<Button size="sm" variant="outline" />} label="Edit" />
+    <FormDialog size="sm" variant="outline" label="Edit" title="Edit gathering" description={TIMES}>
+      {(close) => <EventForm event={event} onDone={close} />}
+    </FormDialog>
   );
 }
 
 export function HostEventButton() {
   const { isMember } = useMe();
-  return isMember && <EventDialog trigger={<Button />} label="Host a gathering" />;
+  if (!isMember) return null;
+  return (
+    <FormDialog
+      label={
+        <>
+          <PlusIcon /> Host a gathering
+        </>
+      }
+      title="Host a gathering"
+      description={TIMES}
+    >
+      {(close) => <EventForm onDone={close} />}
+    </FormDialog>
+  );
 }

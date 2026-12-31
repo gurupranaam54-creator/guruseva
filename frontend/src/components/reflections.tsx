@@ -1,40 +1,64 @@
 "use client";
 
-import { useRef } from "react";
-
-import { Loaded, ReviewBadge } from "@/components/feedback";
-import { ChoiceField, LongTextField, readForm, SubmitButton, TextField } from "@/components/form";
-import { Panel } from "@/components/site/section";
-import { Button } from "@/components/ui/button";
+import { ConfirmButton } from "@/components/confirm-button";
+import { Loaded } from "@/components/feedback";
+import {
+  ChoiceField,
+  FormDialog,
+  LongTextField,
+  readForm,
+  SubmitButton,
+  TextField,
+} from "@/components/form";
+import type { Button } from "@/components/ui/button";
+import { WrittenCard } from "@/components/written-card";
 import { api, useAction, useApi, useMe } from "@/lib/api";
 import { shortDate } from "@/lib/format";
 import type { Reflection } from "@/lib/types";
 
-function WriteReflection() {
-  const form = useRef<HTMLFormElement>(null);
+function ReflectionForm({ onDone }: { onDone: () => void }) {
   const { isAdmin } = useMe();
   const share = useAction(
     (values: Record<string, string>) => api("/reflections", "POST", values),
     {
       success: isAdmin ? "Shared with the Sangat." : "Thank you. An admin will review it shortly.",
-      onSuccess: () => form.current?.reset(),
+      onSuccess: onDone,
     },
   );
   return (
-    <Panel>
-      <h2 className="mb-5 text-3xl">Share what is in your heart</h2>
-      <form ref={form} className="grid gap-5" onSubmit={(e) => share.mutate(readForm(e))}>
-        <TextField label="Title" name="title" required minLength={2} maxLength={160} />
-        <LongTextField label="Your words" name="body" rows={6} required maxLength={10000} />
-        <ChoiceField
-          label="Who can read this?"
-          name="visibility"
-          options={{ members: "Only our Sangat members", public: "Anyone who visits the website" }}
-          hint="Your name is shown with it."
-        />
-        <SubmitButton pending={share.isPending}>Share</SubmitButton>
-      </form>
-    </Panel>
+    <form className="grid gap-5" onSubmit={(e) => share.mutate(readForm(e))}>
+      <TextField label="Title" name="title" required minLength={2} maxLength={160} />
+      <LongTextField
+        label="Your words"
+        name="body"
+        rows={8}
+        className="min-h-48"
+        required
+        maxLength={10000}
+      />
+      <ChoiceField
+        label="Who can read this?"
+        name="visibility"
+        options={{ members: "Only our Sangat members", public: "Anyone who visits the website" }}
+        hint="Your name is shown with it."
+      />
+      <SubmitButton pending={share.isPending}>Share</SubmitButton>
+    </form>
+  );
+}
+
+export function ShareReflectionButton({ variant }: Pick<React.ComponentProps<typeof Button>, "variant">) {
+  const { isMember } = useMe();
+  if (!isMember) return null;
+  return (
+    <FormDialog
+      variant={variant}
+      label="Share your experience"
+      title="Share what is in your heart"
+      description="An admin reads each experience before others see it."
+    >
+      {(close) => <ReflectionForm onDone={close} />}
+    </FormDialog>
   );
 }
 
@@ -45,35 +69,40 @@ export function Reflections() {
     success: "It was removed.",
   });
   return (
-    <div className="grid gap-6">
-      {isMember && <WriteReflection />}
-      <Loaded query={reflections} empty="The first experiences will appear here soon.">
-        {(items) =>
-          items.map((item) => (
-            <Panel key={item.id}>
-              <ReviewBadge status={item.status} />
-              <h2 className="mt-1 text-3xl">{item.title}</h2>
-              <p className="text-muted-foreground mt-1 text-base">
-                {item.author_name} · {shortDate(item.created_at)}
-                {isMember && item.visibility === "members" && " · Members only"}
-              </p>
-              <p className="mt-4 break-words whitespace-pre-line">{item.body}</p>
-              {(item.is_mine || isAdmin) && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="mt-4 -ml-3"
-                  onClick={() => {
-                    if (window.confirm(`Delete "${item.title}"?`)) remove.mutate(item.id);
-                  }}
-                >
-                  Delete
-                </Button>
-              )}
-            </Panel>
-          ))
-        }
-      </Loaded>
-    </div>
+    <Loaded query={reflections} empty="The first experiences will appear here soon.">
+      {(items) => (
+        <div className="grid gap-5">
+          {items.map((item) => (
+            <WrittenCard
+              key={item.id}
+              title={item.title}
+              status={item.status}
+              body={item.body}
+              byline={
+                <>
+                  {item.author_name} · {shortDate(item.created_at)}
+                  {isMember && item.visibility === "members" && " · Members only"}
+                </>
+              }
+              footer={
+                (item.is_mine || isAdmin) && (
+                  <ConfirmButton
+                    size="sm"
+                    variant="ghost"
+                    className="ml-auto"
+                    question={`Delete “${item.title}”?`}
+                    detail="This cannot be undone."
+                    confirmLabel="Delete"
+                    onConfirm={() => remove.mutate(item.id)}
+                  >
+                    Delete
+                  </ConfirmButton>
+                )
+              }
+            />
+          ))}
+        </div>
+      )}
+    </Loaded>
   );
 }

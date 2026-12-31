@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // In development only: the badge would cover the account menu or the radio.
+  devIndicators: false,
   // The images are already small and in WebP, so no resizing service is needed.
   images: { unoptimized: true },
   // On AWS the load balancer sends /api to the Python service before it reaches
