@@ -44,8 +44,12 @@ cd ../frontend
 npm install
 ```
 
-`make-admin` asks you to choose a password. `seed` adds the readings and the next 8 Monday
-satsangs. Running it again only adds what is missing; it does not change existing satsangs.
+`make-admin` asks you to choose a password. `seed` adds the readings, a dozen sample songs and
+the next 8 Monday satsangs. Running it again only adds what is missing; it does not change existing
+satsangs, and it leaves the songs alone once there are any.
+
+The songs play on Sangat Radio, which is muted until a visitor turns it on. The radio plays every
+YouTube song in the library in a random order. Admins choose the songs on the Shabads page.
 
 ### Start it each time
 

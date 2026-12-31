@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
+import { Notice } from "@/components/feedback";
 import { LongTextField, readForm, SubmitButton, TextField } from "@/components/form";
-import { Panel } from "@/components/site/section";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { FieldError, FieldSeparator } from "@/components/ui/field";
 import { api, useAction, useSiteConfig } from "@/lib/api";
 import type { User } from "@/lib/types";
 
@@ -15,7 +17,7 @@ interface Reply {
   message: string;
 }
 
-const link = "font-bold underline underline-offset-4";
+const link = "text-primary font-medium underline-offset-4 hover:underline";
 const PASSWORD_RULES = { minLength: 10, maxLength: 128, required: true };
 const PASSWORD_HINT = "At least 10 characters. A short sentence is easy to remember.";
 
@@ -33,17 +35,16 @@ function GoogleButton() {
       >
         Continue with Google
       </Button>
-      <p className="text-muted-foreground my-5 text-center text-base">or use your email</p>
+      <FieldSeparator className="my-4">or use your email</FieldSeparator>
     </>
   );
 }
 
-function Done({ title, children }: { title: string; children: React.ReactNode }) {
+function SignInButton() {
   return (
-    <Panel role="status" className="text-center">
-      <h2 className="mb-3 text-3xl">{title}</h2>
-      {children}
-    </Panel>
+    <Button nativeButton={false} render={<Link href="/login" />}>
+      Sign in
+    </Button>
   );
 }
 
@@ -54,11 +55,11 @@ export function LoginForm() {
     onSuccess: () => router.push("/members"),
   });
   return (
-    <Panel>
+    <div>
       {googleFailed && (
-        <p role="alert" className="bg-cream mb-5 rounded-lg px-4 py-3">
-          Google sign-in did not finish. Please try again.
-        </p>
+        <Alert variant="destructive" className="mb-5">
+          <AlertDescription>Google sign-in did not finish. Please try again.</AlertDescription>
+        </Alert>
       )}
       <GoogleButton />
       <form className="grid gap-5" onSubmit={(e) => login.mutate(readForm(e))}>
@@ -83,7 +84,7 @@ export function LoginForm() {
           </Link>
         </p>
       </div>
-    </Panel>
+    </div>
   );
 }
 
@@ -91,16 +92,14 @@ export function RegisterForm() {
   const register = useAction((values: Values) => api<Reply>("/auth/register", "POST", values));
   if (register.isSuccess) {
     return (
-      <Done title="Please check your email">
-        <p>
-          We sent you a link to confirm your address. After that, an admin will review your request
-          to join.
-        </p>
-      </Done>
+      <Notice role="status" title="Please check your email">
+        We sent you a link to confirm your address. After that, an admin will review your request to
+        join.
+      </Notice>
     );
   }
   return (
-    <Panel>
+    <div>
       <GoogleButton />
       <form className="grid gap-5" onSubmit={(e) => register.mutate(readForm(e))}>
         <TextField
@@ -135,7 +134,7 @@ export function RegisterForm() {
         />
         <SubmitButton pending={register.isPending}>Ask to join</SubmitButton>
       </form>
-    </Panel>
+    </div>
   );
 }
 
@@ -145,16 +144,13 @@ export function VerifyEmail() {
   const verify = useAction(() => api<Reply>("/auth/verify-email", "POST", { token }));
   if (verify.isSuccess) {
     return (
-      <Done title="Your email is confirmed">
-        <p>An admin will now review your request. You can sign in at any time to check.</p>
-        <Button className="mt-6" nativeButton={false} render={<Link href="/login" />}>
-          Sign in
-        </Button>
-      </Done>
+      <Notice role="status" title="Your email is confirmed" action={<SignInButton />}>
+        An admin will now review your request. You can sign in at any time to check.
+      </Notice>
     );
   }
   return (
-    <Panel className="text-center">
+    <div>
       <p className="mb-6">Press the button to finish confirming your email address.</p>
       <Button disabled={!token || verify.isPending} onClick={() => verify.mutate()}>
         Confirm my email
@@ -167,7 +163,7 @@ export function VerifyEmail() {
           </Link>
         </p>
       )}
-    </Panel>
+    </div>
   );
 }
 
@@ -175,18 +171,16 @@ export function ForgotPasswordForm() {
   const request = useAction((values: Values) => api<Reply>("/auth/forgot-password", "POST", values));
   if (request.isSuccess) {
     return (
-      <Done title="Please check your email">
-        <p>If there is an account for that address, a link to choose a new password is on its way.</p>
-      </Done>
+      <Notice role="status" title="Please check your email">
+        If there is an account for that address, a link to choose a new password is on its way.
+      </Notice>
     );
   }
   return (
-    <Panel>
-      <form className="grid gap-5" onSubmit={(e) => request.mutate(readForm(e))}>
-        <TextField label="Email" name="email" type="email" autoComplete="email" required />
-        <SubmitButton pending={request.isPending}>Send me a link</SubmitButton>
-      </form>
-    </Panel>
+    <form className="grid gap-5" onSubmit={(e) => request.mutate(readForm(e))}>
+      <TextField label="Email" name="email" type="email" autoComplete="email" required />
+      <SubmitButton pending={request.isPending}>Send me a link</SubmitButton>
+    </form>
   );
 }
 
@@ -197,43 +191,35 @@ export function ResetPasswordForm() {
     api<Reply>("/auth/reset-password", "POST", { token, password }),
   );
   if (reset.isSuccess) {
-    return (
-      <Done title="Your password is changed">
-        <Button nativeButton={false} render={<Link href="/login" />}>
-          Sign in
-        </Button>
-      </Done>
-    );
+    return <Notice role="status" title="Your password is changed" action={<SignInButton />} />;
   }
   return (
-    <Panel>
-      <form
-        className="grid gap-5"
-        onSubmit={(e) => {
-          const { password, repeat } = readForm(e);
-          setMismatch(password !== repeat);
-          if (password === repeat) reset.mutate(password);
-        }}
-      >
-        <TextField
-          label="New password"
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          hint={PASSWORD_HINT}
-          {...PASSWORD_RULES}
-        />
-        <TextField
-          label="Repeat the new password"
-          name="repeat"
-          type="password"
-          autoComplete="new-password"
-          aria-invalid={mismatch}
-          {...PASSWORD_RULES}
-        />
-        {mismatch && <p role="alert">The two passwords are different.</p>}
-        <SubmitButton pending={reset.isPending}>Save new password</SubmitButton>
-      </form>
-    </Panel>
+    <form
+      className="grid gap-5"
+      onSubmit={(e) => {
+        const { password, repeat } = readForm(e);
+        setMismatch(password !== repeat);
+        if (password === repeat) reset.mutate(password);
+      }}
+    >
+      <TextField
+        label="New password"
+        name="password"
+        type="password"
+        autoComplete="new-password"
+        hint={PASSWORD_HINT}
+        {...PASSWORD_RULES}
+      />
+      <TextField
+        label="Repeat the new password"
+        name="repeat"
+        type="password"
+        autoComplete="new-password"
+        aria-invalid={mismatch}
+        {...PASSWORD_RULES}
+      />
+      {mismatch && <FieldError>The two passwords are different.</FieldError>}
+      <SubmitButton pending={reset.isPending}>Save new password</SubmitButton>
+    </form>
   );
 }

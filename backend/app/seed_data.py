@@ -85,3 +85,19 @@ READINGS = [
         "source_url": COMMANDMENTS.format(""),
     },
 ]
+
+# Sample music for the library and Sangat Radio. Each one was checked to play when embedded.
+SONGS = [
+    ("QP7NglCWLB8", "Gur Ka Darshan", "Guru Ji Bademandir Delhi", "Guruji shabads"),
+    ("2-Dj10Tqlnw", "Chaupai Sahib", "Gurujiblessin", "Guruji shabads"),
+    ("2heH03gGiY4", "Guruji's popular shabads", "Guruji - The Divine Blessings", "Guruji shabads"),
+    ("EQECgSmkvx0", "Guruji's favourite shabads", "Gurasis Om 777", "Guruji shabads"),
+    ("3jyYwpbNHbs", "Mul Mantra", "Snatam Kaur", "Mantra & meditation"),
+    ("1IllciBS9Js", "Mool Mantra Meditation", "Snatam Kaur", "Mantra & meditation"),
+    ("uyJNLpPGSDw", "Om Namah Shivay", "Strumm Spiritual", "Mantra & meditation"),
+    ("p7b6R7f7Ipc", "Om Namah Shivaya", "Gurudev Sri Sri Ravi Shankar", "Mantra & meditation"),
+    ("83csQRP7IP0", "Shiv Shiva", "Nitya Bhakti", "Shiv bhajans"),
+    ("ldORX1LSy0Y", "Ganga Dharay Shiv", "Amrit Bhajan Official", "Shiv bhajans"),
+    ("WZ5_MWPiWkQ", "Bansuri flute for calm", "Buddha's Flute", "Quiet flute"),
+    ("61u5nRzS6cg", "Krishna flute raga", "Buddha's Flute", "Quiet flute"),
+]

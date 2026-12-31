@@ -1,47 +1,55 @@
+import { ArrowUpRightIcon } from "lucide-react";
+
 import { cn } from "@/lib/utils";
 
-const TONES = { plain: "", lavender: "bg-lavender", cream: "bg-cream" };
-
 export function Section({
-  tone = "plain",
+  muted = false,
   className,
   children,
   ...props
-}: React.ComponentProps<"section"> & { tone?: keyof typeof TONES }) {
+}: React.ComponentProps<"section"> & { muted?: boolean }) {
   return (
-    <section className={cn("patterned py-14 sm:py-20", TONES[tone])} {...props}>
+    <section className={cn("py-16 sm:py-24", muted && "via-muted bg-linear-to-b from-transparent via-50% to-transparent")} {...props}>
       <div className={cn("shell", className)}>{children}</div>
     </section>
   );
 }
 
-export function Intro({
-  eyebrow,
+/** A section's title on the left with its content beside it, stacked on phones. */
+export function SplitSection({
   title,
+  about,
   children,
-  as: Heading = "h2",
-}: {
-  eyebrow: string;
-  title: string;
-  children?: React.ReactNode;
-  as?: "h1" | "h2";
-}) {
+  ...props
+}: React.ComponentProps<typeof Section> & { title: string; about?: React.ReactNode }) {
   return (
-    <div className="mx-auto mb-10 max-w-2xl text-center">
-      <span className="eyebrow">{eyebrow}</span>
-      <Heading className="mt-3 text-4xl sm:text-5xl">{title}</Heading>
-      <div className="bg-gold mx-auto my-5 h-px w-14" />
-      {children && <div className="text-muted-foreground text-lg">{children}</div>}
-    </div>
+    <Section {...props} className="grid gap-8 md:grid-cols-[1fr_1.7fr] md:gap-16">
+      <div>
+        <h2 className="text-3xl">{title}</h2>
+        {about && <p className="text-muted-foreground mt-3">{about}</p>}
+      </div>
+      <div className="min-w-0">{children}</div>
+    </Section>
   );
 }
 
-export function Panel({ className, ...props }: React.ComponentProps<"article">) {
+export function PageHeader({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  action?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
   return (
-    <article
-      className={cn("bg-card rounded-xl border p-6 shadow-[0_5px_20px_#4935520d] sm:p-7", className)}
-      {...props}
-    />
+    <header className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+      <div className="max-w-2xl">
+        <h1 className="text-3xl sm:text-4xl">{title}</h1>
+        {children && <p className="text-muted-foreground mt-2">{children}</p>}
+      </div>
+      {action}
+    </header>
   );
 }
 
@@ -51,9 +59,10 @@ export function ExternalLink({ href, children }: { href: string; children: React
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="text-primary border-gold hover:text-gold-ink border-b pb-0.5 font-bold"
+      className="text-primary font-medium underline-offset-4 hover:underline"
     >
-      {children} <span aria-hidden="true">↗</span>
+      {children}
+      <ArrowUpRightIcon className="ml-0.5 inline size-4" aria-hidden="true" />
       <span className="sr-only">(opens in a new tab)</span>
     </a>
   );
